@@ -29,17 +29,17 @@ import clark_county as cc  # noqa: E402
 GOV = re.compile(r"\b(CITY OF|COUNTY|STATE OF|UNITED STATES|USA|BUREAU|SCHOOL DIST\w*|HOUSING AUTH\w*|"
                  r"REDEVELOPMENT|AIRPORT|WATER DIST\w*|TRUSTEE CLARK COUNTY TREASURER)\b")
 CHARITY = re.compile(r"\b(CHURCH|IGLESIA|TEMPLO|BAPTIST|MINISTR\w*|CONGREGATION|DIOCESE|MOSQUE|TEMPLE|"
-                     r"HOA|HOMEOWNERS|OWNERS ASS\w*|COMMUNITY ASS\w*|ASSOCIATION|ASSN|MASTER ASS\w*)\b")
+                     r"EVANGEL\w*|CRISTIAN\w*|CHRISTIAN|IGLESIA|HOA|HOMEOWNERS|OWNERS ASS\w*|COMMUNITY ASS\w*|ASSOCIATION|ASSN|MASTER ASS\w*)\b")
 ENTITY = re.compile(r"\b(L ?L ?C|INC|CORP\w*|LIMITED|LP|LTD|CO|COMPANY|HOLDINGS|PROPERTIES|INVESTMENTS?|"
                     r"REALTY|PARTNERS\w*|FUND|BANK|GROUP|VENTURES|DEVELOPMENT|ENTERPRISES|CAPITAL|MANAGEMENT|"
                     r"SERIES|TRUST|TRS)\b")
 
 # Clark County land-use code families (first two digits)
 FAMILY = {"10": "Vacant land", "12": "Vacant land", "13": "Vacant land", "30": "Multifamily",
-          "31": "Multifamily", "32": "Multifamily", "33": "Mobile home park", "40": "Commercial",
+          "31": "Multifamily", "32": "Multifamily", "33": "Multifamily 5+ (apartments)", "40": "Commercial",
           "41": "Commercial / office", "42": "Hotel / casino", "43": "Commercial", "44": "Commercial",
           "45": "Commercial", "50": "Industrial", "51": "Industrial", "52": "Industrial", "53": "Industrial"}
-SKIP_PREFIX = ("20.",)  # houses, condos, townhomes: handled by clark_county.py
+SKIP_PREFIX = tuple(f"2{d}." for d in range(10))  # 20-29: houses, condos, townhomes, manufactured homes
 
 
 def family(land_use: str) -> str:
@@ -101,6 +101,8 @@ def keep(p: dict, max_value: float) -> str:
         return "sold within a year"
     if p.get("taxable_value") and p["taxable_value"] > max_value:
         return "too large"
+    if p.get("taxable_value") and p["amount_due"] > 0.5 * p["taxable_value"]:
+        return "back taxes over half the value (not dealable)"
     return ""
 
 
